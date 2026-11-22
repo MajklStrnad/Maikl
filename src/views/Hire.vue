@@ -123,15 +123,82 @@
           <span class="send-text">{{ status === 'loading' ? 'Sending...' : 'Send message' }}</span>
         </button>
 
-        <p v-if="status === 'success'" class="status-ok">Got it — I'll be in touch soon.</p>
-        <p v-if="status === 'error'" class="status-fail">Something went wrong. Try again.</p>
+        <div class="form-legal">
+          By sending this message you acknowledge the
+          <button type="button" class="form-legal-link" ref="privacyLinkRef" @click="openPrivacy">privacy notice</button>.
+        </div>
+
+        <div v-if="status === 'success'" class="status-ok">Got it — I'll be in touch soon.</div>
+        <div v-if="status === 'error'" class="status-fail">Something went wrong. Try again.</div>
       </form>
     </div>
+
+    <Teleport to="body">
+      <Transition name="pv-fade">
+        <div v-if="privacyOpen" class="pv-backdrop" @click.self="closePrivacy">
+          <div class="pv-modal" role="dialog" aria-modal="true" aria-labelledby="pv-title">
+            <button type="button" class="pv-close" ref="privacyCloseRef" aria-label="Close" @click="closePrivacy">
+              <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" />
+              </svg>
+            </button>
+
+            <h2 id="pv-title">Privacy notice</h2>
+            <p class="pv-updated">Last updated: 22. November 2026</p>
+
+            <div class="pv-body">
+              <h3>Who I am</h3>
+              <p>
+                Michal Strnad, IČO (trader's license) [IČO], Králův Dvůr, Nad Stadionem 367, Czech Republic.
+                Contact: [YOUR EMAIL].
+              </p>
+
+              <h3>What I collect and why</h3>
+              <p>
+                The name, phone number or email address, selected package and message you enter in this form.
+                I use them only to reply to your inquiry and to prepare a quote or agreement.
+              </p>
+
+              <h3>Legal basis</h3>
+              <p>
+                Taking steps at your request before entering into a contract (Art. 6(1)(b) GDPR).
+                Providing this data is voluntary, but I cannot reply without it.
+              </p>
+
+              <h3>How long I keep it</h3>
+              <p>
+                If we do not work together, up to 12 months after our last contact, then I delete it.
+                If we do, I keep what the law requires me to keep (for example, invoices).
+              </p>
+
+              <h3>Who receives it</h3>
+              <p>
+                Your inquiry is stored with Supabase, which hosts the database for me as a processor
+                (region: Frankfurt, Germany, within the EU). I do not sell or share it with anyone else.
+              </p>
+
+              <h3>Cookies and tracking</h3>
+              <p>
+                This site uses no analytics or advertising cookies, and I do not look up your IP address
+                to guess your location.
+              </p>
+
+              <h3>Your rights</h3>
+              <p>
+                You can ask me for access to your data, correction, deletion, restriction, or you can object to
+                the processing. Write to hello@maikl.agency. You can also complain to the Czech data protection authority,
+                Úřad pro ochranu osobních údajů (uoou.gov.cz).
+              </p>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
 <script setup>
-import { reactive, ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import { reactive, ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 
 const SUPABASE_URL      = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -195,7 +262,6 @@ const ccMenuOpen      = ref(false)
 const ccSearch        = ref('')
 const contactFieldRef = ref(null)
 const ccSearchRef     = ref(null)
-let   countryAutoDetected = false
 
 const filteredCountries = computed(() => {
   const q = ccSearch.value.trim().toLowerCase()
@@ -216,7 +282,6 @@ function toggleCcMenu() {
 
 function selectCountry(c) {
   selectedCountry.value = c
-  countryAutoDetected   = true
   ccMenuOpen.value = false
 }
 
@@ -226,8 +291,32 @@ function onCcDocClick(e) {
   }
 }
 function onCcEsc(e) {
-  if (e.key === 'Escape') ccMenuOpen.value = false
+  if (e.key === 'Escape') {
+    ccMenuOpen.value = false
+    closePrivacy()
+  }
 }
+
+// ── Privacy notice modal ───────────────────────────────────────────
+const privacyOpen     = ref(false)
+const privacyLinkRef  = ref(null)
+const privacyCloseRef = ref(null)
+
+function openPrivacy() {
+  privacyOpen.value = true
+  nextTick(() => privacyCloseRef.value?.focus())
+}
+
+function closePrivacy() {
+  if (!privacyOpen.value) return
+  privacyOpen.value = false
+  nextTick(() => privacyLinkRef.value?.focus())
+}
+
+watch(privacyOpen, open => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+onUnmounted(() => { document.body.style.overflow = '' })
 
 onMounted(() => {
   document.addEventListener('click', onCcDocClick)
@@ -238,31 +327,17 @@ onUnmounted(() => {
   document.removeEventListener('keydown', onCcEsc)
 })
 
-// ── Best-effort country auto-detect ────────────────────────────────
-const GEO_PROVIDERS = [
-  { name: 'ipwho.is', url: 'https://ipwho.is/',                       getCode: d => (d?.success !== false ? d?.country_code : null) },
-  { name: 'geojs.io', url: 'https://get.geojs.io/v1/ip/geo.json',     getCode: d => d?.country_code ?? null },
-]
-
-onMounted(async () => {
-  for (const provider of GEO_PROVIDERS) {
-    if (countryAutoDetected) return
-    try {
-      const res  = await fetch(provider.url)
-      const data = await res.json()
-      if (countryAutoDetected) return
-      const code  = provider.getCode(data)
-      const match = code && countries.find(c => c.code === code)
-      if (match) {
-        selectedCountry.value = match
-        return
-      }
-      console.warn(`[country-detect] ${provider.name} responded but gave no usable/matching country code:`, data)
-    } catch (err) {
-      console.warn(`[country-detect] ${provider.name} request failed — likely blocked by an ad-blocker/privacy extension, or offline:`, err)
+// ── Best-effort country guess from browser language (no network calls) ──
+onMounted(() => {
+  const langs = navigator.languages?.length ? navigator.languages : [navigator.language]
+  for (const lang of langs) {
+    const region = lang?.split('-')[1]?.toUpperCase()
+    const match = region && countries.find(c => c.code === region)
+    if (match) {
+      selectedCountry.value = match
+      return
     }
   }
-  console.warn('[country-detect] all providers failed — keeping the default (Czech Republic)')
 })
 
 // ── Form state ─────────────────────────────────────────────────────
@@ -670,6 +745,109 @@ async function handleSubmit() {
 }
 .send:disabled { opacity: 0.4; cursor: not-allowed; }
 .send-text { position: relative; z-index: 1; }
+
+.form-legal {
+  margin-top: -20px;
+  text-align: center;
+  font-size: 0.68rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.35);
+}
+.form-legal-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 209, 220, 0.4);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.form-legal-link:hover,
+.form-legal-link:focus-visible { color: #ffd1dc; }
+
+/* ── Privacy modal ────────────────────────────────────────────── */
+.pv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+}
+.pv-modal {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: min(640px, 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 32px 28px 8px;
+  background: #141414;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text-color);
+}
+.pv-modal h2 {
+  font-size: 1.05rem;
+  font-weight: 300;
+  margin: 0 0 4px;
+}
+.pv-updated {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.35);
+  margin: 0 0 20px;
+}
+.pv-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.pv-close:hover,
+.pv-close:focus-visible { color: #ffd1dc; }
+
+.pv-body {
+  overflow-y: auto;
+  padding: 0 6px 24px 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.pv-body h3 {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #ffd1dc;
+  margin: 18px 0 6px;
+}
+.pv-body h3:first-child { margin-top: 0; }
+.pv-body p {
+  font-size: 0.8rem;
+  font-weight: 300;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.65);
+  margin: 0;
+}
+
+.pv-fade-enter-active, .pv-fade-leave-active { transition: opacity 0.2s ease; }
+.pv-fade-enter-active .pv-modal, .pv-fade-leave-active .pv-modal { transition: transform 0.2s ease; }
+.pv-fade-enter-from, .pv-fade-leave-to { opacity: 0; }
+.pv-fade-enter-from .pv-modal, .pv-fade-leave-to .pv-modal { transform: translateY(8px); }
 
 .status-ok   { text-align: center; font-size: 0.75rem; color: #ffd1dc; letter-spacing: 0.02em; }
 .status-fail { text-align: center; font-size: 0.75rem; color: rgba(220, 90, 90, 0.8); }

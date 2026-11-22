@@ -99,13 +99,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Load Caveat / Kalam from index.html instead if you'd rather avoid an
-   @import here, e.g.:
-   <link rel="preconnect" href="https://fonts.googleapis.com">
-   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Kalam:wght@300;400&display=swap"> */
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Kalam:wght@300;400&display=swap');
-
 .sakura-root {
   position: relative;
   min-height: 100vh;
@@ -147,7 +140,7 @@ onBeforeUnmount(() => {
 }
 
 .draw-text {
-  font-family: 'Caveat', 'Kalam', cursive;
+  font-family: cursive;
   font-size: 220px;
   font-weight: 500;
   letter-spacing: 0.005em;
