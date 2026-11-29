@@ -179,7 +179,8 @@ function openInstagram(e) {
 
 /* ── spiral ─────────────────────────────────────────────── */
 const N = cards.length
-const STEP = 0.52          // angle between cards (rad)
+let STEP = 0.52            // angle between cards (rad), set in updateGeometry()
+let FADE = 0.25            // how much of the helix end fades out (fraction of N/2)
 const SNAP = true          // settle onto a card when idle
 const ACTIVE_RANGE = 0.5   // how close to the front a card must be to count as active
 const INTRO_MS = 1800
@@ -194,6 +195,7 @@ const activeFlags = [] // last applied active state per card, so the DOM is only
 let R = 760                // helix radius, scaled to card width in updateGeometry()
 let DY = 190               // vertical spacing, ~56% of card height
 let cardScale = 0.8        // visual card size multiplier (set in updateGeometry)
+let compact = false        // phones / short windows: small cards, whole coil kept on screen
 let dir = 0                // direction of the last input, used to page on snap
 let snapped = true
 let p = N / 2              // current position (N/2 = first card in front)
@@ -211,15 +213,35 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 // the reference was tuned for 360px cards, so scale radius + perspective with card width
 function updateGeometry() {
-  const desktop = window.innerWidth >= 900
-  const cw = desktop ? 540 : 340
-  const ch = desktop ? 340 : 440
-  cardScale = desktop ? 0.8 : 0.9 // shrinks the whole card, content included
-  const k = (cw * cardScale) / 360
-  R = 760 * k
-  DY = ch * cardScale * 0.5625
+  const W = wrapEl.value?.clientWidth || window.innerWidth
+  const Hh = wrapEl.value?.clientHeight || window.innerHeight
+  const wide = window.innerWidth >= 900 // same breakpoint as the card layout in the CSS
+  const cw = wide ? 540 : 340
+  const ch = wide ? 340 : 440
+  compact = !wide || Hh < 560
+  let persp
+
+  if (compact) {
+    // phones: shrink the cards and size the coil so ALL of it (width and height) stays on screen
+    const Dw = Math.max(80, Math.min(W * 0.29, (Hh * 0.2 * cw) / ch, 150)) // on-screen card width
+    cardScale = Dw / cw
+    persp = Math.max(700, W * 2.3)
+    const rp = Math.max(60, Math.min(W / 2 - Dw * 0.45 - 8, Hh * 0.6)) // visible half-width of the coil
+    R = (rp * persp) / (persp - rp)                                     // world radius that projects to rp
+    DY = Math.min((Hh * 0.32) / (N * 0.46), ch * cardScale * 0.9)       // coil height fits the screen
+    STEP = 0.8   // wider angle between cards so the front one stays readable
+    FADE = 0.08
+  } else {
+    cardScale = 0.8 // shrinks the whole card, content included
+    const k = (cw * cardScale) / 360
+    persp = 1300 * k
+    R = 760 * k
+    DY = ch * cardScale * 0.5625
+    STEP = 0.52
+    FADE = 0.25
+  }
   blossom.value?.resize(R * 1.6)
-  if (wrapEl.value) wrapEl.value.style.setProperty('--persp', `${1300 * k}px`)
+  if (wrapEl.value) wrapEl.value.style.setProperty('--persp', `${persp}px`)
 }
 
 function nudge(d) {
@@ -237,7 +259,7 @@ function onWheel(e) {
 function onTouchStart(e) { touchY = e.touches[0].clientY }
 function onTouchMove(e) {
   const y = e.touches[0].clientY
-  nudge((y - touchY) * 0.006)
+  nudge((y - touchY) * (compact ? 0.85 / Math.max(DY, 30) : 0.006))
   touchY = y
 }
 function onTouchEnd() { touchY = null; lastInput = performance.now() }
@@ -274,7 +296,7 @@ function frame(now) {
     const ang = s * STEP * intro
     const y = s * DY * intro
     const d = Math.abs(s) / (N / 2)
-    const o = clamp((1 - d) / 0.25, 0, 1) * intro
+    const o = clamp((1 - d) / FADE, 0, 1) * intro
 
     // the card facing the viewer gets the "hover" look and is the only one that takes clicks
     const active = intro > 0.98 && Math.abs(s) < ACTIVE_RANGE
