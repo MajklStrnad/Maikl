@@ -1,71 +1,58 @@
 <template>
-  <div class="gallery-page">
-    <header class="gallery-head">
-      <p class="eyebrow">Selected Work</p>
-      <h1>Gallery</h1>
-    </header>
+  <div class="spiral-wrapper" ref="wrapEl">
+    <div class="scene">
+      <div class="world" ref="worldEl">
+        <SakuraBlossom ref="blossom" />
+        <article
+          v-for="(c, i) in cards"
+          :key="i"
+          :ref="(el) => (cardEls[i] = el)"
+          class="card"
+          :class="{ 'card--open': !c.real }"
+        >
+          <div class="card-front">
+          <component
+            :is="linkComponent(c)"
+            class="card-link"
+            v-bind="linkAttrs(c)"
+            :aria-label="c.real ? `${c.title} — ${c.category}` : 'Open project slot — get in touch'"
+          >
+            <div class="proj-thumb">
+              <template v-if="c.real">
+                <img class="proj-photo" :src="c.image" :alt="`${c.title} preview`" draggable="false" />
+                <span v-if="isStaticLink(c)" class="proj-external" aria-hidden="true">↗</span>
+              </template>
+              <template v-else>
+                <img class="proj-sakura" :src="sakuraBranch" alt="" aria-hidden="true" draggable="false" />
+              </template>
+              <span class="proj-sheen"></span>
+            </div>
 
-    <div
-      ref="fanWrapEl"
-      class="fan-wrap"
-      @mouseenter="fanOpen = true"
-      @mouseleave="fanOpen = false; hovered = null"
-    >
-      <component
-        :is="linkComponent(item)"
-        v-for="(item, i) in displayProjects"
-        :key="item.id"
-        class="proj-card"
-        :class="{ 'proj-card--open': !item.real }"
-        :style="!isMobile ? cardStyle(i) : undefined"
-        v-bind="linkAttrs(item)"
-        tabindex="0"
-        role="button"
-        :aria-label="item.real ? `${item.title} — ${item.category}` : 'Open project slot — get in touch'"
-        @mouseenter="hovered = i"
-        @focus="fanOpen = true; hovered = i"
-        @blur="if (hovered === i) { fanOpen = false; hovered = null }"
-      >
-        <div class="proj-thumb">
-          <template v-if="item.real">
-            <img class="proj-photo" :src="item.image" :alt="`${item.title} preview`" />
-            <span v-if="isStaticLink(item)" class="proj-external" aria-hidden="true">↗</span>
-          </template>
-
-          <template v-else>
-            <img class="proj-sakura" :src="sakuraBranch" alt="" aria-hidden="true" />
-          </template>
-
-          <span class="proj-sheen"></span>
-        </div>
-
-        <div class="proj-info">
-          <template v-if="item.real">
-            <p class="proj-cat">{{ item.category }}</p>
-            <h3 class="proj-title">{{ item.title }}</h3>
-            <span class="proj-link">{{ item.linkLabel || 'Visit site →' }}</span>
-          </template>
-          <template v-else>
-            <p class="proj-cat">Open Slot</p>
-            <h3 class="proj-title">Nothing here (yet)</h3>
-            <span class="proj-link">Want to be next? →</span>
-          </template>
-        </div>
-      </component>
-    </div>
-
-    <p class="fan-hint" :class="{ hidden: fanOpen }">Hover to explore</p>
-
-    <!-- mobile-only: hidden by default (see .mobile-nav), shown under the
-         700px breakpoint since the desktop hover-fan has no touch equivalent -->
-    <div class="mobile-nav">
-      <p class="mobile-hint">Tap a card to visit</p>
+            <div class="proj-info">
+              <template v-if="c.real">
+                <p class="proj-cat">{{ c.category }}</p>
+                <h3 class="proj-title">{{ c.title }}</h3>
+                <span class="proj-link">{{ c.linkLabel || 'Visit site →' }}</span>
+              </template>
+              <template v-else>
+                <p class="proj-cat">Open Slot</p>
+                <h3 class="proj-title">Nothing here (yet)</h3>
+                <span class="proj-link">Want to be next? →</span>
+              </template>
+            </div>
+          </component>
+          </div>
+          <!-- phones only: the frosted back you see when a card swings round behind the coil -->
+          <div class="card-rear" aria-hidden="true"></div>
+        </article>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import SakuraBlossom from '@/components/SakuraBlossom.vue'
 
 import massageAcademyThumb from '@/assets/massage-academy-thumb.png'
 import lashesThumb from '@/assets/lashes-thumb.png'
@@ -74,241 +61,359 @@ import galaxyThumb from '@/assets/galaxy-thumb.png'
 import sakuraBranch from '@/assets/sakura-branch.png'
 import dropThumb from '@/assets/dropThumb.png'
 
-// Only real, shipped projects get `real: true` + full details. Everything
-// else renders as an open "want to be next?" slot — swap these in as you
-// ship more work.
-//
-// `url` can be either:
-//   - a static file link: a full external URL, or an in-repo .html file
-//     served from public/ (e.g. '/lashes.html') — these render as a plain
-//     <a href> that opens in a new tab, see isStaticLink() below.
-//   - an internal Vue route path (e.g. '/galaxy') — these render via
-//     RouterLink and navigate within the app.
-// Array order = priority order (the first FEATURED_COUNT are your best work).
-// On mobile that order is used as-is (featured first in the grid), minus
-// anything flagged hideOnMobile. On desktop,
-// displayProjects below moves the featured cards to the middle of the fan,
-// since the middle cards sit in front and are the easiest to hit.
-const projects = [
-  {
-    id: 6,
-    real: true,
-    title: 'Portfolio',
-    category: 'Website',
-    url: 'https://portfolio.maikl.agency/',
-    image: dropThumb, // swap for a dedicated thumbnail, e.g. portfolioThumb
-    linkLabel: 'View website →',
-  },
-  {
-    id: 5,
-    real: true,
-    title: 'Maikl',
-    category: 'Website',
-    url: '/fancy.html',
-    image: sakuraBranch,
-    linkLabel: 'View website →',
-  },
-  {
-    id: 2,
-    real: true,
-    title: '0hour',
-    category: 'Web App',
-    url: 'https://dayline.0hour.app/',
-    image: zeroHourThumb,
-  },
-  {
-    id: 1,
-    real: true,
-    title: 'Lashes',
-    category: 'Animation',
-    url: '/lashes.html',
-    image: lashesThumb,
-    linkLabel: 'View animation →',
-    hideOnMobile: true, // not rendered at all on mobile
-  },
-  {
-    id: 3,
-    real: true,
-    title: 'Massage Academy',
-    category: 'Booking Platform',
-    url: 'https://massage-academy.onrender.com/',
-    image: massageAcademyThumb,
-  },
-  {
-    id: 4,
-    real: true,
-    title: 'Galaxy',
-    category: 'Animation',
-    url: '/galaxy.html',
-    image: galaxyThumb,
-    linkLabel: 'View animation →',
-  },
-]
+const blossom = ref(null)
 
-// A "static" link is a plain file served as-is (an .html file in public/,
-// or a full external URL) — those need a plain <a> tag so the browser does
-// a real navigation instead of Vue Router trying (and failing) to match
-// it against a route. Anything else real (like '/galaxy') is an internal
-// Vue route and needs RouterLink.
+/* ── card content (same projects as the gallery fan) ─────────
+   `url` is either a static link (full external URL or an .html file in
+   public/ → plain <a>, new tab) or an internal Vue route (→ RouterLink).
+   Array order = order around the spiral; the first one starts in front. */
+const projects = [
+  { id: 6, real: true, title: 'Portfolio', category: 'Website', url: 'https://portfolio.maikl.agency/', image: dropThumb, linkLabel: 'View website →' },
+  { id: 5, real: true, title: 'Maikl', category: 'Website', url: '/fancy.html', image: sakuraBranch, linkLabel: 'View website →' },
+  { id: 2, real: true, title: '0hour', category: 'Web App', url: 'https://dayline.0hour.app/', image: zeroHourThumb },
+  { id: 1, real: true, title: 'Lashes', category: 'Animation', url: '/lashes.html', image: lashesThumb, linkLabel: 'View animation →', hideOnMobile: true },
+  { id: 3, real: true, title: 'Massage Academy', category: 'Booking Platform', url: 'https://massage-academy.onrender.com/', image: massageAcademyThumb },
+  { id: 4, real: true, title: 'Galaxy', category: 'Animation', url: '/galaxy.html', image: galaxyThumb, linkLabel: 'View animation →' },
+]
+const openSlot = { id: 'open', real: false }
+
 function isStaticLink(item) {
   const url = item.url || ''
   return /^https?:\/\//.test(url) || url.endsWith('.html')
 }
-
-// Which component to render the card as: <a> for static links,
-// RouterLink for internal routes and open slots.
 function linkComponent(item) {
-  if (item.real && isStaticLink(item)) return 'a'
-  return 'RouterLink'
+  return item.real && isStaticLink(item) ? 'a' : 'RouterLink'
 }
-
 function linkAttrs(item) {
   if (!item.real) return { to: '/hire' }
-  if (isStaticLink(item)) return { href: item.url, target: '_blank', rel: 'noopener' }
+  if (isStaticLink(item)) return { href: item.url, target: '_blank', rel: 'noopener', draggable: 'false' }
   return { to: item.url }
 }
 
-// ── Fan-out deck (desktop hover) ─────────────────────────────────
-// At rest the cards sit in a tight, slightly-tilted stack (like a closed
-// hand of cards). Hovering — or, for keyboard users, focusing a card via
-// Tab — spreads them into an arc; the active card lifts in front of its
-// neighbors with extra shadow depth so the stacking reads as solid, not flat.
-const fanOpen = ref(false)
-const hovered = ref(null)
+// same rule the gallery used: Lashes is not shown on phones
+const isPhone = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches
+const baseCards = [...projects.filter((p) => !(isPhone && p.hideOnMobile)), openSlot]
+const cards = [...baseCards, ...baseCards] // doubled, denser helix
 
-const CENTER = (projects.length - 1) / 2 // 2.5, for 6 cards
+/* ── spiral ─────────────────────────────────────────────── */
+const N = cards.length
+let STEP = 0.52            // angle between cards (rad), set in updateGeometry()
+let FADE = 0.25            // how much of the helix end fades out (fraction of N/2)
+let TILT = 6               // world tilt in degrees (phones use a slightly steeper 8)
+const SNAP = true          // settle onto a card when idle
+const ACTIVE_RANGE = 0.5   // how close to the front a card must be to count as active
+const INTRO_MS = 1800
+const EASE_RATE = 8        // how quickly p chases the target
+const BLOSSOM_SPIN = 0.67
 
-function cardStyle(i) {
-  const offset = i - CENTER
-  const angle  = fanOpen.value ? offset * 13 : offset * 5
-  const x      = fanOpen.value ? offset * 150 : offset * 20
-  const isHovered = hovered.value === i
-  const y      = fanOpen.value ? (isHovered ? -48 : -12) : 0
-  const scale  = fanOpen.value && isHovered ? 1.07 : 1
-  const z      = isHovered ? 20 : 10 - Math.abs(offset)
+const wrapEl = ref(null)
+const worldEl = ref(null)
+const cardEls = []
+const activeFlags = [] // last applied active state per card, so the DOM is only touched on change
 
-  const shadow = isHovered
-    ? '0 32px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 192, 203, 0.15), 0 0 40px rgba(255, 192, 203, 0.12)'
-    : fanOpen.value
-      ? '0 18px 34px rgba(0, 0, 0, 0.45)'
-      : `0 ${6 + Math.abs(offset) * 2}px ${16 + Math.abs(offset) * 4}px rgba(0, 0, 0, 0.4)`
+let R = 760                // helix radius, scaled to card width in updateGeometry()
+let DY = 190               // vertical spacing, ~56% of card height
+let cardScale = 0.8        // visual card size multiplier (set in updateGeometry)
+let compact = false        // phones / short windows: small cards, whole coil kept on screen
+let dir = 0                // direction of the last input, used to page on snap
+let snapped = true
+let p = N / 2              // current position (N/2 = first card in front)
+let tp = N / 2             // target position
+let touchY = null
+let lastInput = 0
+let t0 = 0
+let last = 0
+let raf = null
+let visible = true
+let io = null
 
-  return {
-    transform: `translate(-50%, 0) translate(${x}px, ${y}px) rotate(${angle}deg) scale(${scale})`,
-    zIndex: z,
-    boxShadow: shadow,
-    transition: 'transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease, border-color 0.3s ease',
+const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3) // capped at 1 once the intro is done
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+
+// the reference was tuned for 360px cards, so scale radius + perspective with card width
+function updateGeometry() {
+  const W = wrapEl.value?.clientWidth || window.innerWidth
+  const Hh = wrapEl.value?.clientHeight || window.innerHeight
+  const wide = window.innerWidth >= 900
+  compact = !wide || Hh < 560
+  // desktop cards stay 540x340; on phones they are 320x273 (still landscape), so the coil can be tighter
+  const cw = compact ? 320 : 540
+  const ch = compact ? 273 : 340
+  let persp
+
+  if (compact) {
+    // phones: a wide-step helix (cards fan round the axis instead of stacking), sized so ALL of it stays on screen
+    const Dw = Math.max(80, Math.min(W * 0.29, (Hh * 0.2 * cw) / ch, 150)) // on-screen card width
+    cardScale = Dw / cw
+    persp = Math.max(700, W * 2.3)
+    const rp = Math.max(60, Math.min(W / 2 - Dw * 0.45 - 8, Hh * 0.6)) // visible half-width of the coil
+    R = (rp * persp) / (persp - rp)                                     // world radius that projects to rp
+    DY = Math.min((Hh * 0.36) / (N * 0.46), ch * cardScale * 0.9)       // coil height fits the screen
+    STEP = 0.8   // wide angle between cards: the readable ones never overlap
+    FADE = 0.08
+    TILT = 8
+  } else {
+    cardScale = 0.8 // shrinks the whole card, content included
+    const k = (cw * cardScale) / 360
+    persp = 1300 * k
+    R = 760 * k
+    DY = ch * cardScale * 0.5625
+    STEP = 0.52
+    FADE = 0.25
+    TILT = 6
+  }
+  blossom.value?.resize(R * 1.6)
+  const w = wrapEl.value
+  if (w) {
+    w.style.setProperty('--persp', `${persp}px`)
+    w.style.setProperty('--cw', `${cw}px`)
+    w.style.setProperty('--ch', `${ch}px`)
+    w.classList.toggle('is-compact', compact)
   }
 }
 
-// ── Mobile: plain grid, no expand logic ───────────────────────────
-const isMobile = ref(false)
+function nudge(d) {
+  tp += d
+  dir = Math.sign(d) || dir
+  snapped = false
+  lastInput = performance.now()
+}
 
-const FEATURED_COUNT = 2
+function onWheel(e) {
+  e.preventDefault() // the spiral owns the wheel while the cursor is over it
+  const unit = e.deltaMode === 1 ? 33 : 1
+  nudge(-clamp(e.deltaY * unit, -120, 120) * 0.0035)
+}
+function onTouchStart(e) { touchY = e.touches[0].clientY }
+function onTouchMove(e) {
+  const y = e.touches[0].clientY
+  nudge((y - touchY) * (compact ? 0.85 / Math.max(DY, 30) : 0.006))
+  touchY = y
+}
+function onTouchEnd() { touchY = null; lastInput = performance.now() }
+function onKey(e) {
+  if (!visible) return
+  if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { nudge(-1); e.preventDefault() }
+  if (e.key === 'ArrowUp' || e.key === 'PageUp') { nudge(1); e.preventDefault() }
+}
 
-const displayProjects = computed(() => {
-  if (isMobile.value) return projects.filter((p) => !p.hideOnMobile)
-  const featured = projects.slice(0, FEATURED_COUNT)
-  const rest = projects.slice(FEATURED_COUNT)
-  const mid = Math.floor(rest.length / 2)
-  return [...rest.slice(0, mid), ...featured, ...rest.slice(mid)]
-})
+function frame(now) {
+  raf = requestAnimationFrame(frame)
+  const dt = clamp(now - last, 0, 50) / 1000
+  last = now
+  if (!visible) return
 
-let mql
-function handleMqlChange(e) {
-  isMobile.value = e.matches
+  const intro = ease((now - t0) / INTRO_MS)
+
+  // idle: aim the target at the nearest card so content stays readable
+  // lean the rounding toward the scroll direction so a single wheel notch still pages one card
+  if (SNAP && !snapped && touchY === null && now - lastInput > 140) {
+    tp = Math.round(tp - N / 2 + dir * 0.4) + N / 2
+    snapped = true
+  }
+  p += (tp - p) * (1 - Math.exp(-dt * EASE_RATE))
+  blossom.value?.update((p - N / 2) * STEP * BLOSSOM_SPIN, intro)
+
+  if (worldEl.value) worldEl.value.style.transform = `translateZ(${-R}px) rotateX(-${TILT}deg)`
+
+  for (let i = 0; i < N; i++) {
+    const el = cardEls[i]
+    if (!el) continue
+    // s: signed position along the helix, wraps -N/2..N/2
+    const s = ((((i + p) % N) + N) % N) - N / 2
+    const ang = s * STEP * intro
+    const y = s * DY * intro
+    const d = Math.abs(s) / (N / 2)
+    let o = clamp((1 - d) / FADE, 0, 1) * intro
+    if (compact) o *= 0.9 + 0.1 * ((1 + Math.cos(ang)) / 2) // cards round the back sit slightly fainter
+
+    // the card facing the viewer gets the "hover" look and is the only one that takes clicks
+    const active = intro > 0.98 && Math.abs(s) < ACTIVE_RANGE
+    if (active !== activeFlags[i]) {
+      activeFlags[i] = active
+      el.classList.toggle('is-active', active)
+    }
+
+    el.style.transform = `translateY(${y}px) rotateY(${ang}rad) translateZ(${R}px) scale(${cardScale})`
+    el.style.pointerEvents = active ? 'auto' : 'none'
+    el.style.setProperty('--o', o.toFixed(3)) // opacity/brightness live on the faces, so the card can keep its 3D (and its frosted back)
+    el.style.visibility = o > 0.01 ? 'visible' : 'hidden'
+    el.style.zIndex = Math.round(1000 - Math.abs(s) * 10)
+    el.style.setProperty('--b', (1 - d * 0.5).toFixed(2))
+  }
 }
 
 onMounted(() => {
-  mql = window.matchMedia('(max-width: 700px)')
-  isMobile.value = mql.matches
-  mql.addEventListener('change', handleMqlChange)
+  const w = wrapEl.value
+  updateGeometry()
+  window.addEventListener('resize', updateGeometry)
+  w.addEventListener('wheel', onWheel, { passive: false })
+  w.addEventListener('touchstart', onTouchStart, { passive: true })
+  w.addEventListener('touchmove', onTouchMove, { passive: true })
+  w.addEventListener('touchend', onTouchEnd, { passive: true })
+  w.addEventListener('touchcancel', onTouchEnd, { passive: true })
+  window.addEventListener('keydown', onKey)
+  io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+  io.observe(w)
+  t0 = last = performance.now()
+  raf = requestAnimationFrame(frame)
 })
-
 onBeforeUnmount(() => {
-  mql?.removeEventListener('change', handleMqlChange)
+  const w = wrapEl.value
+  if (w) {
+    w.removeEventListener('wheel', onWheel)
+    w.removeEventListener('touchstart', onTouchStart)
+    w.removeEventListener('touchmove', onTouchMove)
+    w.removeEventListener('touchend', onTouchEnd)
+    w.removeEventListener('touchcancel', onTouchEnd)
+  }
+  window.removeEventListener('resize', updateGeometry)
+  window.removeEventListener('keydown', onKey)
+  if (io) io.disconnect()
+  if (raf) cancelAnimationFrame(raf)
 })
 </script>
 
+<style>
+/* registered globally so the browser can animate the angle */
+@property --border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 135deg;
+}
+</style>
+
 <style scoped>
-.gallery-page {
+.spiral-wrapper {
+  --cw: 540px;
+  --ch: 340px;
   position: relative;
-  background: var(--bg-color, #0a0a0a);
-  color: var(--text-color, #ffffff);
+  width: 100%;
+  touch-action: none;
+  height: 100vh;
+  height: 100svh;
+  background-color: var(--bg-color, #111);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  min-height: 100vh;
-  padding: 160px 40px 120px;
   overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.gallery-head {
-  position: relative;
-  z-index: 1;
-  max-width: 1400px;
-  margin: 0 auto 80px;
-  text-align: center;
-}
-.eyebrow {
-  font-size: 0.65rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: #ffd1dc;
-  font-weight: 300;
-  margin-bottom: 16px;
-}
-.gallery-head h1 {
-  font-size: clamp(2.4rem, 7vw, 4rem);
-  font-weight: 100;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  margin-bottom: 16px;
-  margin-right: -0.3em; /* balance the letter-spacing so the heading looks centered */
-}
-.sub {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.4);
-  font-weight: 300;
-}
-
-.fan-wrap {
-  position: relative;
-  z-index: 1;
-  max-width: 1400px;
-  margin: 0 auto;
-  height: 500px;
-}
-
-.proj-card {
+.scene {
   position: absolute;
-  top: 0;
+  inset: 0;
+  perspective: var(--persp, 1300px);
+  perspective-origin: 50% 50%;
+  pointer-events: none;
+}
+.world {
+  position: absolute;
   left: 50%;
-  width: 268px;
-  transform-origin: bottom center;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 3px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.card {
+  position: absolute;
+  width: var(--cw);
+  height: var(--ch);
+  margin: calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
+  box-sizing: border-box;
+  transform-style: preserve-3d;
+  will-change: transform;
+  pointer-events: none;
+  /* `translate` is separate from `transform`, so the lift eases
+     independently of the per-frame transform set from JS */
+  transition: translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.card-front,
+.card-rear {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  opacity: var(--o, 1);
+  filter: brightness(var(--b, 1));
+}
+.card-front {
   overflow: hidden;
-  background: linear-gradient(160deg, #1a1a1a 0%, #121212 55%, #0b0b0b 100%);
-  cursor: pointer;
-  outline: none;
-  text-decoration: none;
+  will-change: opacity, filter;
+  backface-visibility: visible;
+  background: linear-gradient(145deg, #1a1a1a 0%, #121212 55%, #0b0b0b 100%);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  transition: border-color 0.3s ease;
+}
+.card-rear {
+  display: none;
+  transform: rotateY(180deg);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  pointer-events: none;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015)), #0f0f0f;
+}
+
+/* rotating gradient border (same as the pricing cards' hover) */
+.card-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    var(--border-angle),
+    rgba(255, 192, 203, 0.9) 0%,
+    rgba(255, 192, 203, 0.7) 15%,
+    rgba(255, 192, 203, 0.15) 30%,
+    rgba(255, 192, 203, 0) 36%,
+    rgba(255, 192, 203, 0) 64%,
+    rgba(255, 192, 203, 0.15) 70%,
+    rgba(255, 192, 203, 0.7) 85%,
+    rgba(255, 192, 203, 0.9) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+  animation: border-spin 4.6s infinite;
+  animation-play-state: paused;
+}
+
+@keyframes border-spin {
+  0%   { --border-angle: 135deg; animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1); }
+  50%  { --border-angle: 315deg; animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1); }
+  100% { --border-angle: 495deg; }
+}
+
+/* the card currently facing the viewer */
+.card.is-active { translate: 0 -15px; }
+.card.is-active .card-front::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+
+.card-link {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   color: inherit;
-  display: block;
+  text-decoration: none;
+  outline: none;
+  -webkit-user-drag: none;
 }
-.proj-card:hover,
-.proj-card:focus-visible {
-  border-color: rgba(255, 192, 203, 0.4);
-}
-.proj-card:focus-visible {
-  box-shadow: 0 0 0 2px rgba(255, 192, 203, 0.5), 0 32px 60px rgba(0, 0, 0, 0.55) !important;
-}
-.proj-card:active {
-  transform-origin: bottom center;
-  filter: brightness(0.96);
-}
+.card-link:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 192, 203, 0.5); }
 
 .proj-thumb {
   position: relative;
-  height: 224px;
+  flex: 0 0 212px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -316,7 +421,6 @@ onBeforeUnmount(() => {
   background: linear-gradient(160deg, #171717 0%, #101010 100%);
 }
 .proj-thumb::after {
-  /* subtle bottom fade so titles always read cleanly over the photo */
   content: '';
   position: absolute;
   inset: 0;
@@ -331,7 +435,6 @@ onBeforeUnmount(() => {
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.05) 0%, transparent 40%);
   pointer-events: none;
 }
-
 .proj-photo {
   position: relative;
   z-index: 0;
@@ -342,14 +445,8 @@ onBeforeUnmount(() => {
   object-fit: contain;
   transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.proj-card:hover .proj-photo {
-  transform: scale(1.04);
-}
+.card.is-active .proj-photo { transform: scale(1.04); }
 
-/* sakura-branch illustration for open slots — subdued at rest, blooms on hover.
-   max-width/max-height (not a fixed width) means the browser always scales
-   to whichever dimension is the tighter fit, so the branch's wide aspect
-   ratio can never get vertically cropped by the thumb's overflow:hidden. */
 .proj-sakura {
   position: relative;
   z-index: 1;
@@ -362,7 +459,7 @@ onBeforeUnmount(() => {
   filter: brightness(0.85) saturate(0.75);
   transition: opacity 0.5s ease, filter 0.5s ease, transform 0.5s ease;
 }
-.proj-card:hover .proj-sakura {
+.card.is-active .proj-sakura {
   opacity: 0.95;
   filter: brightness(1) saturate(1.05);
   transform: translateY(-2px) scale(1.03);
@@ -373,11 +470,11 @@ onBeforeUnmount(() => {
   z-index: 2;
   top: 14px;
   right: 14px;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: 14px;
   color: rgba(255, 255, 255, 0.4);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
@@ -385,38 +482,39 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(6px);
   transition: color 0.3s ease, border-color 0.3s ease, background 0.3s ease;
 }
-.proj-card:hover .proj-external {
+.card.is-active .proj-external {
   color: #ffd1dc;
   border-color: rgba(255, 192, 203, 0.4);
   background: rgba(255, 192, 203, 0.08);
 }
 
-.proj-card--open .proj-cat { color: rgba(255, 255, 255, 0.3); }
-.proj-card--open .proj-title { color: rgba(255, 255, 255, 0.6); font-style: italic; }
-
 .proj-info {
   position: relative;
   z-index: 1;
-  padding: 22px 24px 26px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px 28px 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 .proj-cat {
-  font-size: 0.6rem;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.35);
-  margin-bottom: 8px;
+  color: rgba(255, 255, 255, 0.4);
   font-weight: 300;
 }
 .proj-title {
-  font-size: 1.1rem;
+  margin: 0 0 10px;
+  font-size: 1.9rem;
   font-weight: 100;
   letter-spacing: 0.02em;
-  color: var(--text-color);
-  margin-bottom: 14px;
+  line-height: 1.2;
+  color: #fff;
 }
 .proj-link {
-  font-size: 0.65rem;
+  display: inline-block;
+  font-size: 0.8rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   font-weight: 300;
@@ -424,79 +522,32 @@ onBeforeUnmount(() => {
   opacity: 0;
   transform: translateX(-6px);
   transition: opacity 0.3s ease, transform 0.3s ease;
-  display: inline-block;
 }
-.proj-card:hover .proj-link {
-  opacity: 1;
-  transform: translateX(0);
+.card.is-active .proj-link { opacity: 1; transform: translateX(0); }
+
+.card--open .proj-cat { color: rgba(255, 255, 255, 0.3); }
+.card--open .proj-title { color: rgba(255, 255, 255, 0.6); font-style: italic; }
+
+/* ── phones / short windows: the wide-step helix with frosted card backs ── */
+.is-compact .scene {
+  -webkit-mask-image: linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(transparent, #000 4%, #000 96%, transparent);
 }
-
-.fan-hint {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  margin-top: 24px;
-  font-size: 0.62rem;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.25);
-  transition: opacity 0.4s ease;
+.is-compact .card-front {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden; /* the far side shows the frosted back instead of mirrored text */
 }
-.fan-hint.hidden { opacity: 0; }
+.is-compact .card-rear { display: block; }
+/* 320x273 card: the image takes whatever the text row leaves */
+.is-compact .proj-thumb { flex: 1 1 auto; min-height: 0; }
+.is-compact .proj-info { flex: 0 0 auto; padding: 12px 16px 14px; }
+.is-compact .proj-cat { font-size: 0.7rem; margin-bottom: 4px; }
+.is-compact .proj-title { font-size: 1.5rem; margin-bottom: 6px; }
+.is-compact .proj-link { font-size: 0.7rem; }
+.is-compact .proj-external { width: 26px; height: 26px; font-size: 12px; top: 10px; right: 10px; }
 
-/* mobile-only nav hint — hidden by default so desktop never sees it;
-   flipped to visible inside the 700px breakpoint below */
-.mobile-nav {
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  margin-top: 8px;
-}
-.mobile-hint {
-  font-size: 0.62rem;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.3);
-}
-
-@media (max-width: 700px) {
-  .gallery-page { padding: 130px 20px 60px; }
-
-  /* plain 2-column grid, no fan or expand logic */
-  .fan-wrap {
-    height: auto;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-
-  .proj-card {
-    position: relative;
-    top: auto; left: auto;
-    width: 100%;
-    transition: box-shadow 0.35s ease;
-  }
-  .proj-thumb { height: 120px; }
-  .proj-info { padding: 10px 12px 12px; }
-  .proj-cat { font-size: 0.5rem; margin-bottom: 4px; }
-  .proj-title { font-size: 0.78rem; margin-bottom: 0; letter-spacing: 0; }
-  .proj-link { display: none; }
-  .proj-external { width: 20px; height: 20px; font-size: 10px; top: 8px; right: 8px; }
-
-  /* nothing on a touchscreen ever triggers :hover, so the sakura
-     illustration and external icon need to just be permanently visible */
-  .proj-sakura {
-    opacity: 0.95 !important;
-    filter: brightness(1) saturate(1.05) !important;
-  }
-  .proj-external {
-    color: #ffd1dc !important;
-    border-color: rgba(255, 192, 203, 0.35) !important;
-    background: rgba(255, 192, 203, 0.06) !important;
-  }
-
-  .fan-hint { display: none; }
-  .mobile-nav { display: flex; }
+@media (prefers-reduced-motion: reduce) {
+  .card-front::after { animation: none !important; }
+  .card { transition: none; }
 }
 </style>

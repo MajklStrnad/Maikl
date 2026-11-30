@@ -1,131 +1,195 @@
 <template>
-  <div class="spiral-wrapper" ref="wrapEl">
-    <div class="scene">
-      <div class="world" ref="worldEl">
-        <SakuraBlossom ref="blossom" />
+  <div
+    class="c3d"
+    :class="{ 'is-wide': wide }"
+    :style="{ height, '--c3d-ch': ch + 'px' }"
+  >
+    <div
+      ref="stageEl"
+      class="stage"
+      tabindex="0"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="About me"
+      :style="{ perspective: perspective + 'px' }"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerUp"
+      @click.capture="onClickCapture"
+      @keydown.right.prevent="go(1)"
+      @keydown.left.prevent="go(-1)"
+    >
+      <div ref="worldEl" class="world">
         <article
-          v-for="(c, i) in cards"
-          :key="i"
-          :ref="(el) => (cardEls[i] = el)"
-          class="card"
-          :class="{ 'card--fun': c.type === 'fun' }"
+          v-for="(type, i) in CARD_TYPES"
+          :key="type"
+          class="face"
+          :class="{ 'is-active': i === active, 'face--fun': type === 'fun' }"
+          :style="{
+            width: cw + 'px',
+            height: ch + 'px',
+            marginLeft: -cw / 2 + 'px',
+            marginTop: -ch / 2 + 'px',
+            transform: `rotateY(${i * step}deg) translateZ(${radius}px)`,
+          }"
+          @click="i !== active && goTo(i)"
         >
-          <!-- 01 — Bio -->
-          <template v-if="c.type === 'bio'">
-            <div class="label">01 / WHO</div>
-            <h3 class="card-title">Maikl</h3>
-            <p class="lead">Web developer &amp; cybersecurity student, based in Prague.</p>
-            <div class="status"><i></i> Available for work</div>
-          </template>
+          <!-- only the card facing you takes clicks on its links -->
+          <div class="face-body">
+            <!-- 01 — Bio -->
+            <template v-if="type === 'bio'">
+              <div class="label">01 / WHO</div>
+              <h3 class="card-title">Maikl</h3>
+              <p class="lead">Web developer &amp; cybersecurity student, based in Prague.</p>
+              <div class="status"><i></i> Available for work</div>
+            </template>
 
-          <!-- 02 — Stack -->
-          <template v-else-if="c.type === 'stack'">
-            <div class="label">02 / STACK</div>
-            <h3 class="card-title">Tools of the trade</h3>
-            <div v-for="s in stack" :key="s.name" class="stack">
-              <div class="stack-head">{{ s.name }}</div>
-              <div class="chips">
-                <span v-for="it in s.items" :key="it" class="chip">{{ it }}</span>
-              </div>
-            </div>
-          </template>
-
-          <!-- 03 — Journey -->
-          <template v-else-if="c.type === 'journey'">
-            <div class="label">03 / JOURNEY</div>
-            <h3 class="card-title">The path so far</h3>
-            <ul class="timeline">
-              <li v-for="j in journey" :key="j.title">
-                <span class="dot-mark"></span>
-                <div>
-                  <div class="t-title">{{ j.title }}</div>
-                  <div class="t-desc">{{ j.desc }}</div>
+            <!-- 02 — Stack -->
+            <template v-else-if="type === 'stack'">
+              <div class="label">02 / STACK</div>
+              <h3 class="card-title">Tools of the trade</h3>
+              <div v-for="s in stack" :key="s.name" class="stack">
+                <div class="stack-head">{{ s.name }}</div>
+                <div class="chips">
+                  <span v-for="it in s.items" :key="it" class="chip">{{ it }}</span>
                 </div>
-              </li>
-            </ul>
-          </template>
+              </div>
+            </template>
 
-          <!-- 04 — Now -->
-          <template v-else-if="c.type === 'now'">
-            <div class="label">04 / NOW</div>
-            <h3 class="card-title">Currently</h3>
-            <ul class="now-list">
-              <li v-for="n in now" :key="n.k">
-                <span class="now-k">{{ n.k }}</span>
-                <span class="now-v">{{ n.v }}</span>
-              </li>
-            </ul>
-          </template>
+            <!-- 03 — Journey -->
+            <template v-else-if="type === 'journey'">
+              <div class="label">03 / JOURNEY</div>
+              <h3 class="card-title">The path so far</h3>
+              <ul class="timeline">
+                <li v-for="j in journey" :key="j.title">
+                  <span class="dot-mark"></span>
+                  <div>
+                    <div class="t-title">{{ j.title }}</div>
+                    <div class="t-desc">{{ j.desc }}</div>
+                  </div>
+                </li>
+              </ul>
+            </template>
 
-          <!-- 05 — Services -->
-          <template v-else-if="c.type === 'services'">
-            <div class="label">05 / WHAT I DO</div>
-            <h3 class="card-title">Services</h3>
-            <div class="services-grid">
-              <div v-for="s in services" :key="s" class="service">{{ s }}</div>
-            </div>
-          </template>
+            <!-- 04 — Now -->
+            <template v-else-if="type === 'now'">
+              <div class="label">04 / NOW</div>
+              <h3 class="card-title">Currently</h3>
+              <ul class="now-list">
+                <li v-for="n in now" :key="n.k">
+                  <span class="now-k">{{ n.k }}</span>
+                  <span class="now-v">{{ n.v }}</span>
+                </li>
+              </ul>
+            </template>
 
-          <!-- 06 — Contact -->
-          <template v-else-if="c.type === 'contact'">
-            <div class="label">06 / CONTACT</div>
-            <h3 class="card-title">Let's talk</h3>
-            <div class="links">
-              <a class="link-row" href="mailto:maiklstrnad@gmail.com">
-                <span class="link-ico"><Icon icon="lucide:mail" aria-hidden="true" /></span>
-                <span class="link-text">maiklstrnad@gmail.com</span>
-                <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
-              </a>
-              <a class="link-row" href="https://github.com/MajklStrnad" target="_blank" rel="noopener">
-                <span class="link-ico"><Icon icon="simple-icons:github" aria-hidden="true" /></span>
-                <span class="link-text">github.com/MajklStrnad</span>
-                <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
-              </a>
-              <a class="link-row" href="https://www.linkedin.com/in/michal-strnad-11aa763b9/" target="_blank" rel="noopener">
-                <span class="link-ico"><Icon icon="simple-icons:linkedin" aria-hidden="true" /></span>
-                <span class="link-text">linkedin.com/in/michal-strnad</span>
-                <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
-              </a>
-              <a
-                class="link-row"
-                href="https://www.instagram.com/majkl_strnad/"
-                target="_blank"
-                rel="noopener"
-                @click="openInstagram"
-              >
-                <span class="link-ico"><Icon icon="simple-icons:instagram" aria-hidden="true" /></span>
-                <span class="link-text">@majkl_strnad</span>
-                <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
-              </a>
-            </div>
-            <RouterLink class="cta" to="/hire">START A PROJECT →</RouterLink>
-          </template>
+            <!-- 05 — Services -->
+            <template v-else-if="type === 'services'">
+              <div class="label">05 / WHAT I DO</div>
+              <h3 class="card-title">Services</h3>
+              <div class="services-grid">
+                <div v-for="s in services" :key="s" class="service">{{ s }}</div>
+              </div>
+            </template>
 
-          <!-- 07 — Bonus -->
-          <template v-else>
-            <div class="label">07 / P.S.</div>
-            <div class="ps-wrap">
-              <Icon class="ps-heart" icon="mdi:heart" aria-label="Heart" />
-              <span class="ps-glow"></span>
-            </div>
-            <p class="fun-text">// made with ♥ in Prague</p>
-          </template>
+            <!-- 06 — Contact -->
+            <template v-else-if="type === 'contact'">
+              <div class="label">06 / CONTACT</div>
+              <h3 class="card-title">Let's talk</h3>
+              <div class="links">
+                <a class="link-row" href="mailto:maiklstrnad@gmail.com">
+                  <span class="link-ico"><Icon icon="lucide:mail" aria-hidden="true" /></span>
+                  <span class="link-text">maiklstrnad@gmail.com</span>
+                  <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
+                </a>
+                <a class="link-row" href="https://github.com/MajklStrnad" target="_blank" rel="noopener">
+                  <span class="link-ico"><Icon icon="simple-icons:github" aria-hidden="true" /></span>
+                  <span class="link-text">github.com/MajklStrnad</span>
+                  <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
+                </a>
+                <a
+                  class="link-row"
+                  href="https://www.linkedin.com/in/michal-strnad-11aa763b9/"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <span class="link-ico"><Icon icon="simple-icons:linkedin" aria-hidden="true" /></span>
+                  <span class="link-text">linkedin.com/in/michal-strnad</span>
+                  <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
+                </a>
+                <a
+                  class="link-row"
+                  href="https://www.instagram.com/majkl_strnad/"
+                  target="_blank"
+                  rel="noopener"
+                  @click="openInstagram"
+                >
+                  <span class="link-ico"><Icon icon="simple-icons:instagram" aria-hidden="true" /></span>
+                  <span class="link-text">@majkl_strnad</span>
+                  <span class="link-arrow"><Icon icon="lucide:arrow-up-right" aria-hidden="true" /></span>
+                </a>
+              </div>
+              <RouterLink class="cta" to="/hire">START A PROJECT →</RouterLink>
+            </template>
+
+            <!-- 07 — Bonus -->
+            <template v-else>
+              <div class="label">07 / P.S.</div>
+              <div class="ps-wrap">
+                <Icon class="ps-heart" icon="mdi:heart" aria-label="Heart" />
+                <span class="ps-glow"></span>
+              </div>
+              <p class="fun-text">// made with ♥ in Prague</p>
+            </template>
+          </div>
         </article>
       </div>
+    </div>
+
+    <div class="nav">
+      <button type="button" class="arrow" aria-label="Previous card" @click="go(-1)">
+        <Icon icon="lucide:chevron-left" aria-hidden="true" />
+      </button>
+
+      <div class="dots">
+        <button
+          v-for="(type, i) in CARD_TYPES"
+          :key="type"
+          type="button"
+          class="dot"
+          :class="{ 'is-on': i === active }"
+          :aria-label="`Show card ${i + 1} of ${n}`"
+          :aria-current="i === active"
+          @click="goTo(i)"
+        ></button>
+      </div>
+
+      <button type="button" class="arrow" aria-label="Next card" @click="go(1)">
+        <Icon icon="lucide:chevron-right" aria-hidden="true" />
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
+/*
+  Usage:  <ThreeDAboutCarousel />
+  Needs:  @iconify/vue (already in your project), vue-router (for the /hire RouterLink).
+  No framer-motion / Tailwind — drag, snap and the spring are plain Vue + pointer events.
+*/
 import { Icon } from '@iconify/vue'
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import SakuraBlossom from '@/components/SakuraBlossom.vue'
-const blossom = ref(null)
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
-/* ── card content ───────────────────────────────────────── */
+// the carousel fills this height and keeps the active card dead-centre in it (horizontally and vertically)
+defineProps({
+  height: { type: String, default: '100svh' },
+})
+
+/* ── content ───────────────────────────────────────────── */
 const stack = [
   { name: 'Frontend', items: ['Vue 3', 'TypeScript', 'Vite', 'CSS / Motion', 'WebGL / Canvas'] },
-  { name: 'Backend',  items: ['FastAPI', 'Supabase', 'PostgreSQL', 'REST APIs'] },
+  { name: 'Backend', items: ['FastAPI', 'Supabase', 'PostgreSQL', 'REST APIs'] },
   { name: 'Security', items: ['Pentesting', 'Recon', 'CTFs', 'Security research'] },
 ]
 const journey = [
@@ -138,25 +202,10 @@ const now = [
   { k: 'Learning', v: 'Offensive security & exploit dev' },
   { k: 'Building', v: 'Client sites + this portfolio' },
 ]
-const services = [
-  'Web Design',
-  'Frontend Development',
-  'Security Review',
-  'Ongoing Support',
-]
+const services = ['Web Design', 'Frontend Development', 'Security Review', 'Ongoing Support']
+const CARD_TYPES = ['bio', 'stack', 'journey', 'now', 'services', 'contact', 'fun']
 
-const baseCards = [
-  { type: 'bio' },
-  { type: 'stack' },
-  { type: 'journey' },
-  { type: 'now' },
-  { type: 'services' },
-  { type: 'contact' },
-  { type: 'fun' },
-]
-const cards = [...baseCards, ...baseCards] // 14 slots, denser helix
-
-/* ── instagram: try the app, fall back to the web page ───── */
+/* instagram: try the app, fall back to the web page */
 function openInstagram(e) {
   const username = 'majkl_strnad'
   const appUrl = `instagram://user?username=${username}`
@@ -177,171 +226,153 @@ function openInstagram(e) {
   }, 1000)
 }
 
-/* ── spiral ─────────────────────────────────────────────── */
-const N = cards.length
-let STEP = 0.52            // angle between cards (rad), set in updateGeometry()
-let FADE = 0.25            // how much of the helix end fades out (fraction of N/2)
-const SNAP = true          // settle onto a card when idle
-const ACTIVE_RANGE = 0.5   // how close to the front a card must be to count as active
-const INTRO_MS = 1800
-const EASE_RATE = 8        // how quickly p chases the target
-const BLOSSOM_SPIN = 0.67
+/* ── geometry ──────────────────────────────────────────── */
+const n = CARD_TYPES.length
+const step = 360 / n
 
-const wrapEl = ref(null)
+const wide = ref(false) // desktop: landscape 540x340 cards, phones: portrait 320x440
+const cw = computed(() => (wide.value ? 540 : 320))
+const ch = computed(() => (wide.value ? 340 : 440))
+const gap = computed(() => (wide.value ? 40 : 24))
+// radius chosen so neighbouring faces never touch: chord between two faces >= card width + gap
+const radius = computed(() => (cw.value + gap.value) / (2 * Math.sin(Math.PI / n)))
+const perspective = computed(() => Math.max(1400, radius.value * 3))
+// degrees of rotation per dragged pixel, so the front surface follows the finger 1:1
+const degPerPx = computed(() => 180 / (Math.PI * radius.value))
+
+const stageEl = ref(null)
 const worldEl = ref(null)
-const cardEls = []
-const activeFlags = [] // last applied active state per card, so the DOM is only touched on change
+const active = ref(0)
 
-let R = 760                // helix radius, scaled to card width in updateGeometry()
-let DY = 190               // vertical spacing, ~56% of card height
-let cardScale = 0.8        // visual card size multiplier (set in updateGeometry)
-let compact = false        // phones / short windows: small cards, whole coil kept on screen
-let dir = 0                // direction of the last input, used to page on snap
-let snapped = true
-let p = N / 2              // current position (N/2 = first card in front)
-let tp = N / 2             // target position
-let touchY = null
-let lastInput = 0
-let t0 = 0
-let last = 0
+/* ── rotation + spring ─────────────────────────────────── */
+let rot = 0
+let vel = 0
+let target = 0
 let raf = null
-let visible = true
-let io = null
+let last = 0
+let mql = null
 
-const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3) // capped at 1 once the intro is done
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const mod = (a, m) => ((a % m) + m) % m
 
-// the reference was tuned for 360px cards, so scale radius + perspective with card width
-function updateGeometry() {
-  const W = wrapEl.value?.clientWidth || window.innerWidth
-  const Hh = wrapEl.value?.clientHeight || window.innerHeight
-  const wide = window.innerWidth >= 900 // same breakpoint as the card layout in the CSS
-  const cw = wide ? 540 : 340
-  const ch = wide ? 340 : 440
-  compact = !wide || Hh < 560
-  let persp
-
-  if (compact) {
-    // phones: shrink the cards and size the coil so ALL of it (width and height) stays on screen
-    const Dw = Math.max(80, Math.min(W * 0.29, (Hh * 0.2 * cw) / ch, 150)) // on-screen card width
-    cardScale = Dw / cw
-    persp = Math.max(700, W * 2.3)
-    const rp = Math.max(60, Math.min(W / 2 - Dw * 0.45 - 8, Hh * 0.6)) // visible half-width of the coil
-    R = (rp * persp) / (persp - rp)                                     // world radius that projects to rp
-    DY = Math.min((Hh * 0.32) / (N * 0.46), ch * cardScale * 0.9)       // coil height fits the screen
-    STEP = 0.8   // wider angle between cards so the front one stays readable
-    FADE = 0.08
-  } else {
-    cardScale = 0.8 // shrinks the whole card, content included
-    const k = (cw * cardScale) / 360
-    persp = 1300 * k
-    R = 760 * k
-    DY = ch * cardScale * 0.5625
-    STEP = 0.52
-    FADE = 0.25
+function apply() {
+  if (worldEl.value) {
+    // push the cylinder back by its radius so the front card sits at z = 0 (true size)
+    worldEl.value.style.transform = `translateZ(${-radius.value}px) rotateY(${rot}deg)`
   }
-  blossom.value?.resize(R * 1.6)
-  if (wrapEl.value) wrapEl.value.style.setProperty('--persp', `${persp}px`)
+  const idx = mod(Math.round(-rot / step), n)
+  if (idx !== active.value) active.value = idx
 }
 
-function nudge(d) {
-  tp += d
-  dir = Math.sign(d) || dir
-  snapped = false
-  lastInput = performance.now()
-}
-
-function onWheel(e) {
-  e.preventDefault() // the spiral owns the wheel while the cursor is over it
-  const unit = e.deltaMode === 1 ? 33 : 1
-  nudge(-clamp(e.deltaY * unit, -120, 120) * 0.0035)
-}
-function onTouchStart(e) { touchY = e.touches[0].clientY }
-function onTouchMove(e) {
-  const y = e.touches[0].clientY
-  nudge((y - touchY) * (compact ? 0.85 / Math.max(DY, 30) : 0.006))
-  touchY = y
-}
-function onTouchEnd() { touchY = null; lastInput = performance.now() }
-function onKey(e) {
-  if (!visible) return
-  if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { nudge(-1); e.preventDefault() }
-  if (e.key === 'ArrowUp' || e.key === 'PageUp') { nudge(1); e.preventDefault() }
-}
-
-function frame(now) {
-  raf = requestAnimationFrame(frame)
-  const dt = clamp(now - last, 0, 50) / 1000
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 0.032)
   last = now
-  if (!visible) return
-
-  const intro = ease((now - t0) / INTRO_MS)
-
-  // idle: aim the target at the nearest card so content stays readable
-  // lean the rounding toward the scroll direction so a single wheel notch still pages one card
-  if (SNAP && !snapped && touchY === null && now - lastInput > 140) {
-    tp = Math.round(tp - N / 2 + dir * 0.4) + N / 2
-    snapped = true
+  const k = 120, c = 22, m = 0.6 // spring: stiffness, damping, mass
+  const acc = (-k * (rot - target) - c * vel) / m
+  vel += acc * dt
+  rot += vel * dt
+  if (Math.abs(rot - target) < 0.02 && Math.abs(vel) < 0.05) {
+    rot = target
+    vel = 0
+    raf = null
+    apply()
+    return
   }
-  p += (tp - p) * (1 - Math.exp(-dt * EASE_RATE))
-  blossom.value?.update((p - N / 2) * STEP * BLOSSOM_SPIN, intro)
+  apply()
+  raf = requestAnimationFrame(tick)
+}
 
-  if (worldEl.value) worldEl.value.style.transform = `translateZ(${-R}px) rotateX(-6deg)`
+function springTo(t) {
+  target = t
+  if (!raf) {
+    last = performance.now()
+    raf = requestAnimationFrame(tick)
+  }
+}
+function stopSpring() {
+  if (raf) cancelAnimationFrame(raf)
+  raf = null
+  vel = 0
+}
 
-  for (let i = 0; i < N; i++) {
-    const el = cardEls[i]
-    if (!el) continue
-    // s: signed position along the helix, wraps -N/2..N/2
-    const s = ((((i + p) % N) + N) % N) - N / 2
-    const ang = s * STEP * intro
-    const y = s * DY * intro
-    const d = Math.abs(s) / (N / 2)
-    const o = clamp((1 - d) / FADE, 0, 1) * intro
+function goTo(index) {
+  const base = -index * step
+  const turns = Math.round((rot - base) / 360)
+  springTo(base + turns * 360)
+}
+function go(dir) {
+  springTo(Math.round(rot / step) * step - dir * step)
+}
 
-    // the card facing the viewer gets the "hover" look and is the only one that takes clicks
-    const active = intro > 0.98 && Math.abs(s) < ACTIVE_RANGE
-    if (active !== activeFlags[i]) {
-      activeFlags[i] = active
-      el.classList.toggle('is-active', active)
-    }
+/* ── drag / swipe ──────────────────────────────────────── */
+let pointerId = null
+let startX = 0
+let startRot = 0
+let dragging = false
+let lastX = 0
+let lastT = 0
+let vx = 0 // px/s
+let swallowClick = false
 
-    el.style.transform = `translateY(${y}px) rotateY(${ang}rad) translateZ(${R}px) scale(${cardScale})`
-    el.style.pointerEvents = active ? 'auto' : 'none'
-    el.style.opacity = o
-    el.style.visibility = o > 0.01 ? 'visible' : 'hidden'
-    el.style.zIndex = Math.round(1000 - Math.abs(s) * 10)
-    el.style.filter = `brightness(${(1 - d * 0.5).toFixed(2)})`
+function onPointerDown(e) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return
+  pointerId = e.pointerId
+  startX = lastX = e.clientX
+  lastT = e.timeStamp
+  startRot = rot
+  vx = 0
+  dragging = false
+  stopSpring() // let the user grab it mid-spin
+}
+function onPointerMove(e) {
+  if (e.pointerId !== pointerId) return
+  const dx = e.clientX - startX
+  if (!dragging) {
+    if (Math.abs(dx) < 4) return
+    dragging = true
+    // capture only once it is a real drag, so plain taps on links still work
+    stageEl.value?.setPointerCapture(pointerId)
+  }
+  const dt = e.timeStamp - lastT
+  if (dt > 0) vx = 0.7 * vx + 0.3 * (((e.clientX - lastX) / dt) * 1000)
+  lastX = e.clientX
+  lastT = e.timeStamp
+  rot = startRot + dx * degPerPx.value
+  apply()
+}
+function onPointerUp(e) {
+  if (e.pointerId !== pointerId) return
+  pointerId = null
+  if (dragging) {
+    swallowClick = true // swallow the click that ends a drag
+    setTimeout(() => { swallowClick = false }, 60)
+    const projected = rot + vx * degPerPx.value * 0.2
+    springTo(Math.round(projected / step) * step)
+  } else {
+    springTo(Math.round(rot / step) * step)
+  }
+  dragging = false
+}
+function onClickCapture(e) {
+  if (swallowClick) {
+    e.preventDefault()
+    e.stopPropagation()
   }
 }
 
+/* ── lifecycle ─────────────────────────────────────────── */
+const onMq = () => {
+  wide.value = mql.matches
+  requestAnimationFrame(apply) // radius changed → re-apply the world transform
+}
 onMounted(() => {
-  const w = wrapEl.value
-  updateGeometry()
-  window.addEventListener('resize', updateGeometry)
-  w.addEventListener('wheel', onWheel, { passive: false })
-  w.addEventListener('touchstart', onTouchStart, { passive: true })
-  w.addEventListener('touchmove', onTouchMove, { passive: true })
-  w.addEventListener('touchend', onTouchEnd, { passive: true })
-  w.addEventListener('touchcancel', onTouchEnd, { passive: true })
-  window.addEventListener('keydown', onKey)
-  io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
-  io.observe(w)
-  t0 = last = performance.now()
-  raf = requestAnimationFrame(frame)
+  mql = window.matchMedia('(min-width: 900px)')
+  wide.value = mql.matches
+  mql.addEventListener('change', onMq)
+  requestAnimationFrame(apply)
 })
 onBeforeUnmount(() => {
-  const w = wrapEl.value
-  if (w) {
-    w.removeEventListener('wheel', onWheel)
-    w.removeEventListener('touchstart', onTouchStart)
-    w.removeEventListener('touchmove', onTouchMove)
-    w.removeEventListener('touchend', onTouchEnd)
-    w.removeEventListener('touchcancel', onTouchEnd)
-  }
-  window.removeEventListener('resize', updateGeometry)
-  window.removeEventListener('keydown', onKey)
-  if (io) io.disconnect()
-  if (raf) cancelAnimationFrame(raf)
+  mql?.removeEventListener('change', onMq)
+  stopSpring()
 })
 </script>
 
@@ -355,29 +386,30 @@ onBeforeUnmount(() => {
 </style>
 
 <style scoped>
-.spiral-wrapper {
-  --cw: 340px;
-  --ch: 440px;
+.c3d {
   position: relative;
   width: 100%;
-  touch-action: none;
-  height: 100vh;
-  height: 100svh;
-  background-color: var(--bg-color, #111);
+  min-height: calc(var(--c3d-ch, 440px) + 130px); /* never shorter than the card plus breathing room + button row */
+  margin-inline: auto;
+  align-self: stretch;
+  background: var(--bg-color, #0a0a0a);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  overflow: hidden;
   -webkit-user-select: none;
   user-select: none;
-  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.scene {
-  position: absolute;
+.stage {
+  position: absolute; /* fills the whole component, so the cylinder's centre is the component's centre */
   inset: 0;
-  perspective: var(--persp, 1300px);
-  perspective-origin: 50% 50%;
-  pointer-events: none;
+  overflow: hidden;
+  cursor: grab;
+  outline: none;
+  touch-action: pan-y; /* vertical swipes still scroll the page, horizontal ones spin the carousel */
 }
+.stage:active { cursor: grabbing; }
+.stage:focus-visible { box-shadow: inset 0 0 0 1px rgba(255, 192, 203, 0.5); }
+
 .world {
   position: absolute;
   left: 50%;
@@ -385,34 +417,35 @@ onBeforeUnmount(() => {
   width: 0;
   height: 0;
   transform-style: preserve-3d;
+  will-change: transform;
 }
 
-.card {
+.face {
   position: absolute;
-  width: var(--cw);
-  height: var(--ch);
-  margin: calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
+  left: 50%;
+  top: 50%;
   box-sizing: border-box;
-  overflow: hidden;
-  will-change: transform, opacity, filter;
-  backface-visibility: visible;
-  pointer-events: none;
-  border-radius: 2px;
-  padding: 40px 32px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  background: linear-gradient(145deg, #161616, #0d0d0d);
+  overflow: hidden;
+  border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.05);
+  background: linear-gradient(145deg, #161616, #0d0d0d);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-  /* `translate` is separate from `transform`, so the lift eases
-     independently of the per-frame transform set from JS */
-  transition: border-color 0.3s ease, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  -webkit-tap-highlight-color: transparent;
+  backface-visibility: hidden; /* the far side never shows mirrored text */
+  filter: brightness(0.55);
+  cursor: pointer;
+  transition: filter 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+}
+.face.is-active {
+  cursor: auto;
+  filter: brightness(1);
+  border-color: rgba(255, 255, 255, 0.05); /* the spinning border takes over */
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 192, 203, 0.12);
 }
 
-/* rotating gradient border (same as the pricing cards' hover) */
-.card::after {
+/* rotating gradient border, same as the gallery cards */
+.face::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -438,20 +471,78 @@ onBeforeUnmount(() => {
   animation: border-spin 4.6s infinite;
   animation-play-state: paused;
 }
-
+.face.is-active::after {
+  opacity: 1;
+  animation-play-state: running;
+}
 @keyframes border-spin {
   0%   { --border-angle: 135deg; animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1); }
   50%  { --border-angle: 315deg; animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1); }
   100% { --border-angle: 495deg; }
 }
 
-/* the card currently facing the viewer */
-.card.is-active { translate: 0 -15px; }
-.card.is-active::after {
-  opacity: 1;
-  animation-play-state: running;
+.face-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 32px 28px;
+  pointer-events: none; /* side cards: clicks hit the face itself and bring it to the front */
 }
+.face.is-active .face-body { pointer-events: auto; }
+.is-wide .face-body { gap: 12px; padding: 30px 38px; }
+.face--fun .face-body { align-items: center; justify-content: center; }
 
+/* nav: prev / dots / next */
+.nav {
+  position: absolute; /* overlaid at the bottom so it doesn't push the card off-centre */
+  left: 0; right: 0;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none; /* only the buttons themselves are clickable */
+}
+.nav > * { pointer-events: auto; }
+.dots { display: flex; gap: 8px; }
+
+.arrow {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  padding: 0;
+  border-radius: 2px;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: color 0.25s, border-color 0.25s, background 0.25s, transform 0.2s;
+}
+.arrow :deep(svg) { width: 18px; height: 18px; }
+.arrow:hover {
+  color: #ffd1dc;
+  border-color: rgba(255, 192, 203, 0.4);
+  background: rgba(255, 192, 203, 0.08);
+}
+.arrow:active { transform: scale(0.92); }
+.arrow:focus-visible { outline: 1px solid rgba(255, 192, 203, 0.6); outline-offset: 2px; }
+.dot {
+  width: 6px; height: 6px;
+  padding: 0; border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: width 0.3s, background 0.3s;
+}
+.dot:hover { background: rgba(255, 255, 255, 0.4); }
+.dot.is-on { width: 24px; background: #ffd1dc; }
+
+/* ── card content ── */
 .label {
   font-size: 0.72rem;
   font-weight: 300;
@@ -466,7 +557,7 @@ onBeforeUnmount(() => {
   font-weight: 100;
   letter-spacing: 0.04em;
   line-height: 1.3;
-  color: #ffffff;
+  color: #fff;
   flex: 0 0 auto;
 }
 .lead { margin: 0; font-size: 15px; line-height: 1.6; font-weight: 300; color: rgba(255, 255, 255, 0.75); }
@@ -526,6 +617,8 @@ onBeforeUnmount(() => {
   background: linear-gradient(rgba(255, 192, 203, 0.35), rgba(255, 192, 203, 0));
 }
 .timeline li:last-child::after { display: none; }
+.is-wide .timeline { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+.is-wide .timeline li::after { display: none; }
 .dot-mark {
   flex: 0 0 auto;
   width: 8px; height: 8px;
@@ -554,6 +647,7 @@ onBeforeUnmount(() => {
 .now-v { font-size: 14px; font-weight: 300; color: rgba(255, 255, 255, 0.8); }
 
 .services-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
+.is-wide .services-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .service {
   padding: 20px 14px;
   border-radius: 2px;
@@ -565,12 +659,14 @@ onBeforeUnmount(() => {
   min-width: 0;
   transition: border-color 0.25s, color 0.25s;
 }
+.is-wide .service { padding: 26px 12px; }
 .service:hover { color: #fff; border-color: rgba(255, 192, 203, 0.35); }
 
 .links { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; flex: 0 0 auto; }
+.is-wide .links { display: grid; grid-template-columns: 1fr 1fr; }
 .link-row {
   display: flex; align-items: center; gap: 12px;
-  padding: 11px 14px;
+  padding: 8px 14px;
   border-radius: 2px;
   text-decoration: none;
   color: rgba(255, 255, 255, 0.85);
@@ -579,21 +675,20 @@ onBeforeUnmount(() => {
   transition: background 0.2s, border-color 0.2s, transform 0.2s;
   min-width: 0;
 }
+.is-wide .link-row { padding: 10px 12px; }
 .link-row:hover {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 192, 203, 0.35);
   transform: translateX(3px);
 }
+.is-wide .link-row:hover { transform: none; }
 .link-ico {
   flex: 0 0 30px; height: 30px;
   display: grid; place-items: center;
   color: #ffd1dc;
 }
 .link-ico :deep(svg),
-.link-arrow :deep(svg) {
-  width: 18px;
-  height: 18px;
-}
+.link-arrow :deep(svg) { width: 18px; height: 18px; }
 .link-text {
   flex: 1;
   font-size: 13px;
@@ -607,6 +702,7 @@ onBeforeUnmount(() => {
 
 .cta {
   position: relative;
+  isolation: isolate;
   margin-top: auto;
   display: block;
   text-align: center;
@@ -622,7 +718,6 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(255, 255, 255, 0.15);
   overflow: hidden;
   transition: letter-spacing 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.2s;
-  z-index: 1;
   flex: 0 0 auto;
 }
 .cta::before {
@@ -657,8 +752,8 @@ onBeforeUnmount(() => {
   to   { transform: rotate(360deg); }
 }
 
-.card--fun { align-items: center; justify-content: center; }
-.card--fun .label { position: absolute; top: 40px; left: 32px; }
+.face--fun .label { position: absolute; top: 32px; left: 28px; }
+.is-wide.c3d .face--fun .label { top: 30px; left: 38px; }
 
 .ps-wrap { position: relative; display: grid; place-items: center; }
 .ps-heart {
@@ -672,6 +767,7 @@ onBeforeUnmount(() => {
   transform-origin: center;
   animation: heartbeat 1.5s ease-in-out infinite;
 }
+.is-wide .ps-heart { width: 84px; }
 @keyframes heartbeat {
   0%, 100% { transform: scale(1); }
   12%      { transform: scale(1.14); }
@@ -695,7 +791,7 @@ onBeforeUnmount(() => {
 .fun-text {
   position: absolute;
   left: 0; right: 0;
-  bottom: 36px;
+  bottom: 28px;
   margin: 0;
   text-align: center;
   font-family: monospace;
@@ -705,25 +801,8 @@ onBeforeUnmount(() => {
   color: rgba(255, 255, 255, 0.5);
 }
 
-/* ── desktop: wider, lower cards ── */
-@media (min-width: 900px) {
-  .spiral-wrapper { --cw: 540px; --ch: 340px; }
-  .card { padding: 30px 38px; gap: 12px; }
-  .card--fun .label { top: 30px; left: 38px; }
-  .fun-text { bottom: 26px; }
-  .ps-heart { width: 84px; }
-  .services-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .service { padding: 26px 12px; }
-  .timeline { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
-  .timeline li::after { display: none; }
-  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .link-row { padding: 10px 12px; }
-  .link-row:hover { transform: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .cta::before, .status i, .ps-heart, .ps-glow { animation: none !important; }
-  .card::after { animation: none !important; }
-  .card { transition: border-color 0.3s ease; }
+  .cta::before, .status i, .ps-heart, .ps-glow, .face::after { animation: none !important; }
+  .face { transition: border-color 0.3s ease; }
 }
 </style>
