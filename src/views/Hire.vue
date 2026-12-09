@@ -204,9 +204,9 @@ const SUPABASE_URL      = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 const packages = [
-  { value: 'single', label: 'Single Page', price: '€600' },
-  { value: 'multi',  label: 'Multi-Page',  price: '€1,200' },
-  { value: 'custom', label: 'Custom Build', price: '€2,000' },
+  { value: 'single', label: 'Single Page', price: 'from €700' },
+  { value: 'multi',  label: 'Multi-Page',  price: 'from €1,400' },
+  { value: 'custom', label: 'Custom Build', price: 'from €3,000' },
 ]
 
 // ── Country codes ─────────────────────────────────────────────────

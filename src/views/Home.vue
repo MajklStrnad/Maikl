@@ -51,8 +51,8 @@ const pricingCards = ref([]);
 const plans = [
   {
     name: 'Single Page',
-    price: '€600',
-    period: '',
+    price: '€700',
+    period: '+',
     features: [
       'One custom landing page',
       'Hero animations & scroll effects',
@@ -65,8 +65,8 @@ const plans = [
   },
   {
     name: 'Multi-Page',
-    price: '€1,200',
-    period: '',
+    price: '€1,400',
+    period: '+',
     features: [
       'Up to 4 pages',
       'Animations throughout',
@@ -79,11 +79,12 @@ const plans = [
   },
   {
     name: 'Custom Build',
-    price: '€2,000',
-    period: '',
+    price: '€3,000',
+    period: '+',
     features: [
       'Up to 6 pages or 1 complex page',
       'Advanced animations / WebGL',
+      'Real-time 3D models & product films',
       'Custom features we agree on',
       'Content editor included',
       'Mobile responsive',
