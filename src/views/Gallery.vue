@@ -60,6 +60,7 @@ import zeroHourThumb from '@/assets/0hour-thumb.png'
 import galaxyThumb from '@/assets/galaxy-thumb.png'
 import sakuraBranch from '@/assets/sakura-branch.png'
 import dropThumb from '@/assets/dropThumb.png'
+import studioThumb from '@/assets/studio-thumb.webp'
 
 const blossom = ref(null)
 
@@ -68,6 +69,7 @@ const blossom = ref(null)
    public/ → plain <a>, new tab) or an internal Vue route (→ RouterLink).
    Array order = order around the spiral; the first one starts in front. */
 const projects = [
+  { id: 7, real: true, title: 'Studio', category: 'Website', url: 'https://studio.maikl.agency/', image: studioThumb, linkLabel: 'View website →' },
   { id: 6, real: true, title: 'Portfolio', category: 'Website', url: 'https://portfolio.maikl.agency/', image: dropThumb, linkLabel: 'View website →' },
   { id: 5, real: true, title: 'Maikl', category: 'Website', url: '/fancy.html', image: sakuraBranch, linkLabel: 'View website →' },
   { id: 2, real: true, title: '0hour', category: 'Web App', url: 'https://dayline.0hour.app/', image: zeroHourThumb },
