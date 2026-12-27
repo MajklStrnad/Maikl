@@ -8,7 +8,7 @@ export interface Inquiry {
   name: string
   contact: string
   contact_type: 'phone' | 'email'
-  package: 'simple' | 'animated' | 'unsure'
+  package: 'single' | 'multi' | 'custom' | 'simple' | 'animated' | 'unsure'
   message: string
   read: boolean
 }
@@ -53,7 +53,7 @@ export function useInquiries() {
     if (!('Notification' in window)) return
     if (Notification.permission !== 'granted') return
 
-    const pkgLabel = { simple: 'Simple', animated: 'Animated', unsure: 'Undecided' }[row.package] || row.package
+    const pkgLabel = { single: 'Landing page · €990–1,500', multi: 'Full website · €1,500–3,500', custom: 'Immersive · €3,500+', simple: 'Simple', animated: 'Animated', unsure: 'Undecided' }[row.package] || row.package
 
     new Notification('New inquiry', {
       body: `${row.name} — ${pkgLabel}`,

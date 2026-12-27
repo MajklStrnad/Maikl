@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: #0a0a0c;
   color: #f2dde3;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Inter Variable', 'Inter', system-ui, sans-serif;
   display: flex;
   flex-direction: column;
   isolation: isolate;

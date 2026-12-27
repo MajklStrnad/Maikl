@@ -35,7 +35,7 @@ onMounted(() => {
   padding: 40px 24px;
   background: var(--bg-color, #0a0a0a);
   color: var(--text-color, #ffffff);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow: hidden;
 }
 

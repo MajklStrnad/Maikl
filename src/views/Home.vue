@@ -24,18 +24,21 @@
               </h3>
             </div>
             <div class="pricing-collapse">
+              <div class="price-from">roughly</div>
               <div class="price">
                 {{ plan.price }}<span>{{ plan.period }}</span>
               </div>
+              <p class="plan-tag">{{ plan.tag }}</p>
               <ul class="features">
                 <li v-for="(feature, fIndex) in plan.features" :key="fIndex">
                   {{ feature }}
                 </li>
               </ul>
             </div>
-            <router-link to="/hire" class="cta-button" @click.stop>{{ plan.cta }}</router-link>
+            <router-link :to="{ path: '/hire', query: { pkg: plan.key } }" class="cta-button" @click.stop>Ask about this</router-link>
           </div>
         </div>
+        <p class="plans-note">Every project is different, so these are rough ranges. A quick, no-strings chat gets you a real number.</p>
       </section>
     </div>
   </div>
@@ -50,47 +53,45 @@ const pricingCards = ref([]);
 
 const plans = [
   {
-    name: 'Single Page',
-    price: '€700',
-    period: '+',
+    key: 'single',
+    name: 'Landing page',
+    price: '€990 – 1,500',
+    period: '',
+    tag: 'One page, made to be remembered.',
     features: [
-      'One custom landing page',
-      'Hero animations & scroll effects',
-      'Contact form (emails you directly)',
-      'Mobile responsive',
-      'Basic SEO setup',
-      '1 round of revisions',
+      'A custom-designed page, no templates',
+      'Motion & scroll animation',
+      'A contact form that reaches you directly',
+      'Looks right on every screen',
+      'Search-engine basics, set up properly',
     ],
-    cta: 'Get Started',
   },
   {
-    name: 'Multi-Page',
-    price: '€1,400',
-    period: '+',
+    key: 'multi',
+    name: 'Full website',
+    price: '€1,500 – 3,500',
+    period: '',
+    tag: 'A few pages, one consistent feel.',
     features: [
-      'Up to 4 pages',
-      'Animations throughout',
-      'Simple content editor',
-      'Contact form',
-      'Mobile responsive',
-      '2 rounds of revisions',
+      'Custom pages, shaped around what you need',
+      'Motion throughout',
+      'Content you can edit yourself',
+      'Contact form & search-engine basics',
+      'Looks right on every screen',
     ],
-    cta: 'Get Started',
   },
   {
-    name: 'Custom Build',
-    price: '€3,000',
-    period: '+',
+    key: 'custom',
+    name: 'Immersive',
+    price: '€3,500',
+    period: ' and up',
+    tag: 'Real-time 3D, built around your idea.',
     features: [
-      'Up to 6 pages or 1 complex page',
-      'Advanced animations / WebGL',
-      'Real-time 3D models & product films',
-      'Custom features we agree on',
-      'Content editor included',
-      'Mobile responsive',
-      '3 rounds of revisions',
+      'WebGL & three.js: scenes, scroll-driven worlds, 3D products',
+      '3D product models or product films, if you want them',
+      'Features and scope agreed together',
+      'Everything from a full website, too',
     ],
-    cta: 'Inquire Now',
   },
 ];
 
@@ -189,7 +190,7 @@ onMounted(() => {
 .home-wrapper {
   background-color: var(--bg-color);
   color: var(--text-color);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     sans-serif;
   overflow-x: hidden;
   min-height: 100vh;
@@ -359,9 +360,31 @@ onMounted(() => {
 }
 
 .price {
-  font-size: 3.5rem;
+  font-size: 2.4rem;
+  white-space: nowrap;
   font-weight: 100;
   margin-bottom: 40px;
+}
+
+.price-from {
+  font-size: 0.8rem;
+  font-style: italic;
+  opacity: 0.5;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+
+.plan-tag {
+  margin: -24px 0 32px;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.plans-note {
+  margin-top: 48px;
+  text-align: center;
+  font-style: italic;
+  opacity: 0.6;
 }
 
 .price span {

@@ -17,8 +17,8 @@
       content="Building motion-first websites and interactive experiences for startups and brands."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://maikl.agency" />
-    <meta property="og:image" content="https://maikl.agency/og-image.png" />
+    <meta property="og:url" content="https://dev.maikl.agency" />
+    <meta property="og:image" content="https://dev.maikl.agency/og-image.png" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -50,18 +50,28 @@
       media="(max-width: 768px)"
     />
 
-    <!-- Schema.org -->
+    <link rel="canonical" href="https://dev.maikl.agency/" />
+
+    <!-- Schema.org: me, and the studio I run -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Person",
-        "name": "Maikl",
-        "url": "https://maikl.agency",
-        "jobTitle": "Web Developer",
-        "description": "Motion-first websites and interactive experiences",
+        "@id": "https://dev.maikl.agency/#person",
+        "name": "Michal Strnad",
+        "alternateName": "Maikl",
+        "url": "https://dev.maikl.agency",
+        "image": "https://dev.maikl.agency/og-image.png",
+        "jobTitle": "Web Developer & Creative Technologist",
+        "description": "Web developer and cybersecurity student based in Prague. Motion-first websites, interactive experiences and real-time 3D for startups and brands.",
+        "address": { "@type": "PostalAddress", "addressLocality": "Prague", "addressCountry": "CZ" },
+        "knowsAbout": ["Web development", "Vue", "TypeScript", "WebGL", "three.js", "Motion design", "Supabase", "Cybersecurity", "Penetration testing"],
+        "worksFor": { "@type": "ProfessionalService", "@id": "https://maikl.agency/#studio", "name": "Maikl", "url": "https://maikl.agency/" },
         "sameAs": [
           "https://github.com/MajklStrnad",
-          "https://www.linkedin.com/in/michal-strnad-11aa763b9"
+          "https://www.linkedin.com/in/michal-strnad-11aa763b9",
+          "https://www.instagram.com/majkl_strnad/",
+          "https://maikl.agency/"
         ]
       }
     </script>
@@ -70,7 +80,8 @@
     <div id="app"></div>
     <noscript>
       <h1>Maikl — Web Developer & Creative Technologist</h1>
-      <p>Motion-first websites and interactive experiences for startups and brands.</p>
+      <p>I'm Michal Strnad (Maikl), a web developer and cybersecurity student based in Prague. I build motion-first websites and interactive experiences for startups and brands.</p>
+      <p><a href="/gallery">Gallery</a> · <a href="/about">About me</a> · <a href="/hire">Start a project</a> · <a href="https://maikl.agency/">My web studio</a></p>
     </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

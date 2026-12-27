@@ -55,7 +55,7 @@ const emit = defineEmits<{ 'mark-read': [id: string]; 'delete': [id: string] }>(
 const expanded = ref(false)
 
 const packageLabel = computed(() => {
-  return { simple: 'Simple', animated: 'Animated', unsure: 'Undecided' }[props.inquiry.package] || props.inquiry.package
+  return { single: 'Landing page · €990–1,500', multi: 'Full website · €1,500–3,500', custom: 'Immersive · €3,500+', simple: 'Simple', animated: 'Animated', unsure: 'Undecided' }[props.inquiry.package] || props.inquiry.package
 })
 
 const relativeTime = computed(() => {
@@ -201,15 +201,22 @@ onUnmounted(() => {
   flex-shrink: 0;
   border: 1px solid transparent;
 }
+.package-tag.single,
 .package-tag.simple {
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-dim);
   border-color: var(--border-color);
 }
+.package-tag.multi,
 .package-tag.animated {
   background: var(--accent-soft);
   color: var(--accent);
   border-color: rgba(255, 192, 203, 0.3);
+}
+.package-tag.custom {
+  background: rgba(255, 210, 140, 0.12);
+  color: #ffd28c;
+  border-color: rgba(255, 210, 140, 0.35);
 }
 .package-tag.unsure {
   background: transparent;

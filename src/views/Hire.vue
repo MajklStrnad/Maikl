@@ -2,6 +2,7 @@
   <section class="contact">
     <div class="frame">
       <form class="form" @submit.prevent>
+        <p class="form-intro">Got an idea, or just curious what it would cost? A few lines are enough. I’ll reply personally.</p>
 
         <!-- Name -->
         <div class="ufield" :class="{ err: errors.name, focused: activeField === 'name' }">
@@ -86,7 +87,7 @@
 
         <!-- Package -->
         <div class="pkg-block">
-          <p class="group-label">Package</p>
+          <p class="group-label">Rough budget</p>
           <div class="package-cards">
             <div 
               v-for="pkg in packages" 
@@ -109,9 +110,10 @@
 
         <!-- Message -->
         <div class="ufield" :class="{ err: errors.message, focused: activeField === 'message' }">
-          <label for="inp-msg">Tell me about your project</label>
+          <label for="inp-msg">Message</label>
           <textarea
             id="inp-msg" v-model="form.message"
+            placeholder="What are you thinking about? Rough ideas are fine."
             @focus="activeField = 'message'"
             @blur="activeField = null; validate('message')"
           />
@@ -120,7 +122,7 @@
         </div>
 
         <button class="send" :disabled="status === 'loading'" @click="handleSubmit" type="button">
-          <span class="send-text">{{ status === 'loading' ? 'Sending...' : 'Send message' }}</span>
+          <span class="send-text">{{ status === 'loading' ? 'Sending…' : 'Ask away' }}</span>
         </button>
 
         <div class="form-legal">
@@ -128,7 +130,7 @@
           <button type="button" class="form-legal-link" ref="privacyLinkRef" @click="openPrivacy">privacy notice</button>.
         </div>
 
-        <div v-if="status === 'success'" class="status-ok">Got it — I'll be in touch soon.</div>
+        <div v-if="status === 'success'" class="status-ok">Thanks! I’ll get back to you soon.</div>
         <div v-if="status === 'error'" class="status-fail">Something went wrong. Try again.</div>
       </form>
     </div>
@@ -149,13 +151,13 @@
             <div class="pv-body">
               <h3>Who I am</h3>
               <p>
-                Michal Strnad, IČO (trader's license) [IČO], Králův Dvůr, Nad Stadionem 367, Czech Republic.
-                Contact: [YOUR EMAIL].
+                Michal Strnad, Králův Dvůr, Nad Stadionem 367, Czech Republic.
+                Contact: hello@maikl.agency.
               </p>
 
               <h3>What I collect and why</h3>
               <p>
-                The name, phone number or email address, selected package and message you enter in this form.
+                The name, phone number or email address, rough budget and message you enter in this form.
                 I use them only to reply to your inquiry and to prepare a quote or agreement.
               </p>
 
@@ -199,14 +201,15 @@
 
 <script setup>
 import { reactive, ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 
 const SUPABASE_URL      = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 const packages = [
-  { value: 'single', label: 'Single Page', price: 'from €700' },
-  { value: 'multi',  label: 'Multi-Page',  price: 'from €1,400' },
-  { value: 'custom', label: 'Custom Build', price: 'from €3,000' },
+  { value: 'single', label: '€990 – €1,500',   price: 'a page that stands out' },
+  { value: 'multi',  label: '€1,500 – €3,500', price: 'a full website' },
+  { value: 'custom', label: '€3,500 and up',   price: 'something immersive' },
 ]
 
 // ── Country codes ─────────────────────────────────────────────────
@@ -342,6 +345,9 @@ onMounted(() => {
 
 // ── Form state ─────────────────────────────────────────────────────
 const form        = reactive({ name: '', contact: '', contactType: 'phone', package: '', message: '' })
+// "Ask about this" on a pricing card arrives with its budget already ticked
+const pkgFromLink = String(useRoute().query.pkg || '')
+if (packages.some((p) => p.value === pkgFromLink)) form.package = pkgFromLink
 const errors      = reactive({ name: '', contact: '', package: '', message: '' })
 const status      = ref('idle')
 const activeField = ref(null)
@@ -363,9 +369,9 @@ function validate(field) {
       else errors.contact = ''
       break
     case 'package':
-      errors.package = form.package ? '' : 'Please pick a package'; break
+      errors.package = form.package ? '' : 'Pick a rough budget'; break
     case 'message':
-      errors.message = form.message.trim() ? '' : 'Message is required'; break
+      errors.message = form.message.trim() ? '' : 'A few words are enough'; break
   }
 }
 
@@ -407,7 +413,7 @@ async function handleSubmit() {
 
 <style scoped>
 .contact {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: var(--text-color);
   background: var(--bg-color);
 }
@@ -619,6 +625,13 @@ async function handleSubmit() {
 .cc-pop-enter-active, .cc-pop-leave-active { transition: opacity 0.15s ease, transform 0.15s ease; }
 .cc-pop-enter-from, .cc-pop-leave-to { opacity: 0; transform: translateY(-4px); }
 
+.form-intro {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.78);
+}
+
 /* ── Package: card selector ───────────────────────────────────── */
 .group-label {
   font-size: 0.62rem;
@@ -792,7 +805,7 @@ async function handleSubmit() {
   border: 1px solid var(--border-color);
   border-radius: 3px;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: var(--text-color);
 }
 .pv-modal h2 {

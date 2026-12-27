@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
   margin-inline: auto;
   align-self: stretch;
   background: var(--bg-color, #0a0a0a);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;

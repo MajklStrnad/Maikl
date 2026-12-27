@@ -61,6 +61,7 @@ import galaxyThumb from '@/assets/galaxy-thumb.png'
 import sakuraBranch from '@/assets/sakura-branch.png'
 import dropThumb from '@/assets/dropThumb.png'
 import studioThumb from '@/assets/studio-thumb.webp'
+import aelwynThumb from '@/assets/aelwyn-thumb.webp'
 
 const blossom = ref(null)
 
@@ -69,7 +70,8 @@ const blossom = ref(null)
    public/ → plain <a>, new tab) or an internal Vue route (→ RouterLink).
    Array order = order around the spiral; the first one starts in front. */
 const projects = [
-  { id: 7, real: true, title: 'Studio', category: 'Website', url: 'https://studio.maikl.agency/', image: studioThumb, linkLabel: 'View website →' },
+  { id: 8, real: true, title: 'Immersive', category: 'Website', url: 'https://above.maikl.agency/', image: aelwynThumb, linkLabel: 'View website →' },
+  { id: 7, real: true, title: 'Studio', category: 'Website', url: 'https://maikl.agency/', image: studioThumb, linkLabel: 'View website →' },
   { id: 6, real: true, title: 'Portfolio', category: 'Website', url: 'https://portfolio.maikl.agency/', image: dropThumb, linkLabel: 'View website →' },
   { id: 5, real: true, title: 'Maikl', category: 'Website', url: '/fancy.html', image: sakuraBranch, linkLabel: 'View website →' },
   { id: 2, real: true, title: '0hour', category: 'Web App', url: 'https://dayline.0hour.app/', image: zeroHourThumb },
@@ -77,7 +79,6 @@ const projects = [
   { id: 3, real: true, title: 'Massage Academy', category: 'Booking Platform', url: 'https://massage-academy.onrender.com/', image: massageAcademyThumb },
   { id: 4, real: true, title: 'Galaxy', category: 'Animation', url: '/galaxy.html', image: galaxyThumb, linkLabel: 'View animation →' },
 ]
-const openSlot = { id: 'open', real: false }
 
 function isStaticLink(item) {
   const url = item.url || ''
@@ -94,7 +95,7 @@ function linkAttrs(item) {
 
 // same rule the gallery used: Lashes is not shown on phones
 const isPhone = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches
-const baseCards = [...projects.filter((p) => !(isPhone && p.hideOnMobile)), openSlot]
+const baseCards = projects.filter((p) => !(isPhone && p.hideOnMobile))
 const cards = [...baseCards, ...baseCards] // doubled, denser helix
 
 /* ── spiral ─────────────────────────────────────────────── */
@@ -295,7 +296,7 @@ onBeforeUnmount(() => {
   height: 100vh;
   height: 100svh;
   background-color: var(--bg-color, #111);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow: hidden;
   -webkit-user-select: none;
   user-select: none;
