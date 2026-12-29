@@ -18,13 +18,6 @@
 // 2. Import the components
 import Navbar from './components/Navbar.vue';
 import Petals from './components/Petals.vue';
-import { onMounted } from 'vue'
-
-const RENDER_APP_URL = 'https://massage-academy.onrender.com/'
-
-onMounted(() => {
-  fetch(RENDER_APP_URL, { mode: 'no-cors' }).catch(() => {})
-})
 </script>
 
 <style scoped>

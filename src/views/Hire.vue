@@ -146,7 +146,7 @@
             </button>
 
             <h2 id="pv-title">Privacy notice</h2>
-            <p class="pv-updated">Last updated: 22. November 2026</p>
+            <p class="pv-updated">Last updated: 29. December 2026</p>
 
             <div class="pv-body">
               <h3>Who I am</h3>
@@ -177,6 +177,11 @@
               <p>
                 Your inquiry is stored with Supabase, which hosts the database for me as a processor
                 (region: Frankfurt, Germany, within the EU). I do not sell or share it with anyone else.
+              </p>
+              <p>
+                The website itself is delivered through Cloudflare (Cloudflare, Inc., USA). To deliver and secure the site,
+                Cloudflare processes the IP address of each visitor. The legal basis is my legitimate interest in running a
+                working, secure website (Art. 6(1)(f) GDPR). Fonts, icons and scripts are served from this site, not from other companies.
               </p>
 
               <h3>Cookies and tracking</h3>

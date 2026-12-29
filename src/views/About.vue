@@ -178,7 +178,7 @@
   Needs:  @iconify/vue (already in your project), vue-router (for the /hire RouterLink).
   No framer-motion / Tailwind — drag, snap and the spring are plain Vue + pointer events.
 */
-import { Icon } from '@iconify/vue'
+import { Icon } from '../icons'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 
 // the carousel fills this height and keeps the active card dead-centre in it (horizontally and vertically)
